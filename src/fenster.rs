@@ -1,6 +1,6 @@
 //! Das Fenster: spricht mit dem Desktop (Wayland), reicht Maus, Tasten und Dateien an die Oberfläche weiter und zeigt ihre Bilder.
 use crate::arbeit::{Meldung, starten};
-use crate::kern::{Orte, aufraeumen};
+use crate::kern::{Glas, Orte, aufraeumen};
 use crate::malen::{Ding, K, aenderungen, malen};
 use crate::ui::{Befehl, Form, Taste, Ui, Zeiger};
 use crate::xcursor::Erg;
@@ -80,6 +80,7 @@ pub fn los() -> Erg<()> {
     if let (Ok(t), Ok(a)) = (std::env::var("XDG_ACTIVATION_TOKEN"), ActivationState::bind(&globals, &qh)) { a.activate::<App>(window.wl_surface(), t); }
 
     let (dunkel, ruhig) = aussehen(&orte);
+    let (glas, ohne) = (orte.glas(), orte.ohne_glas());
     let (auftrag, faden) = starten(orte, { let rein = rein.clone(); move |m| { let _ = rein.send(Nachricht::Ui(m)); } });
     let mut app = App {
         registry: RegistryState::new(&globals), seats: SeatState::new(&globals, &qh), outputs: OutputState::new(&globals, &qh),
@@ -90,6 +91,8 @@ pub fn los() -> Erg<()> {
         seat: None, maus: None, tasten: None, geraet: None, betreten: None, gedrueckt: 0, letzter_klick: (0, 0., 0.), umschalt: false, halten: None,
         zeiger: None, zeiger_bild: None, zeiger_mitte: None, dialog: false, gezeigt: vec![],
     };
+    app.ui.glas = glas;
+    if glas != Glas::Laeuft && !ohne { app.ui.hinweis_auf(); }
     while !app.ende { schleife.dispatch(None, &mut app).map_err(|e| f(&e))?; app.zeichnen(); }
     // Das Fenster verschwindet sofort, angefangene Arbeit wird noch fertig.
     app.window.wl_surface().attach(None, 0, 0);
@@ -114,6 +117,12 @@ impl App {
                 (Befehl::Zu, _) => self.ende = true,
                 // Gilt sonst eben nur bis zum Schließen
                 (Befehl::Aussehen(d), _) => if let Err(f) = Orte::echt().and_then(|o| o.dunkel_merken(d)) { eprintln!("Aussehen nicht gemerkt: {f}"); },
+                (Befehl::OhneGlas, _) => if let Err(f) = Orte::echt().and_then(|o| o.ohne_glas_merken()) { eprintln!("Wahl nicht gemerkt: {f}"); },
+                // Wartet im eigenen Faden auf das Terminal, es bleibt auch offen, wenn die App zugeht.
+                (Befehl::Einrichten, _) => if let Ok(o) = Orte::echt() { std::thread::spawn(move || {
+                    let los = |b: &str, a: &[&str]| std::process::Command::new(b).args(a).arg("bash").arg(o.einrichter()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+                    if los("konsole", &["-e"]).is_err() { let _ = los("xdg-terminal-exec", &[]); }
+                }); },
                 (Befehl::Klein, _) => self.window.set_minimized(),
                 (Befehl::Gross, _) => if self.ui.voll { self.window.unset_maximized() } else { self.window.set_maximized() },
                 (Befehl::Ziehen, Some(s)) => { self.window.move_(s, self.gedrueckt); self.ui.maus_verloren(); }

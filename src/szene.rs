@@ -26,7 +26,7 @@ impl Ui {
             }
             self.unter = unter;
         }
-        if self.zieht.is_none() && self.druck.is_none() && !self.ruhig && !self.test_offen() { match self.maus { Some((x, y)) => self.magnet(x, y, 60.), None => self.loslassen() } }
+        if self.zieht.is_none() && self.druck.is_none() && !self.ruhig && !self.test_offen() && !self.hinweis_offen() { match self.maus { Some((x, y)) => self.magnet(x, y, 60.), None => self.loslassen() } }
         if let Some((x, y)) = self.zieht { if !self.ruhig { self.magnet(x, y, 200.); } }
         // Federn
         for p in &mut self.zug { wach |= p[0].lauf(dt); p[1].ziel = p[0].wert; wach |= p[1].lauf(dt); }
@@ -125,10 +125,11 @@ impl Ui {
         m.liste.push(Ding::Saum { r: r(0., self.h - 144., self.b, 144.), unten: true, f: self.ton.grund, a: 1. });
         if self.geladen { self.dock_malen(&mut m); }
         self.test_malen(&mut m);
+        self.hinweis_malen(&mut m);
         m.ziel(FEST, r(0., 0., self.b, 28.), Ziel::Griff, true);
         self.fenster_malen(&mut m);
         self.licht_malen(&mut m);
-        if self.bau.is_none() { self.klappe_malen(&mut m); }
+        if self.bau.is_none() && !self.hinweis_offen() { self.klappe_malen(&mut m); }
         self.menue_malen(&mut m);
         self.anhaenger_malen(&mut m);
         if let Some(z) = &self.fokus { if let Some(t) = m.treffer.iter().find(|t| t.z == *z) {
@@ -698,6 +699,77 @@ impl Ui {
         }
     }
     /// Hier probiert man ein Design an einem Link, einem Text und beim Laden aus, bevor man es nimmt.
+    fn umbruch(&self, t: &str, s: Stil, breite: f32) -> Vec<String> {
+        let mut aus = vec![String::new()];
+        for w in t.split(' ') {
+            let z = aus.last_mut().unwrap();
+            let neu = if z.is_empty() { w.to_string() } else { format!("{z} {w}") };
+            if z.is_empty() || self.breite(&neu, s) <= breite { *z = neu } else { aus.push(w.into()) }
+        }
+        aus
+    }
+    fn hinweis_malen(&mut self, m: &mut Maler) {
+        let Some(h) = &self.hinweis else { return };
+        let (da, offen, laeuft) = (self.w(&h.da), h.offen, h.laeuft);
+        if !offen && da <= 0. { self.hinweis = None; return; }
+        const OHNE: &str = "Alles andere in Curz geht auch ohne. Mit Glas ist der Cursor dann nur durchscheinend und bricht den Hintergrund nicht.";
+        const ABMELDEN: &str = "Einmal vom PC ab- und wieder anmelden.";
+        let (titel, satz, schritte, fuss, los, ohne): (_, _, &[&str], _, _, _) = match self.glas {
+            _ if laeuft => ("Mach im Terminal weiter", "Dort läuft jetzt die Einrichtung.", &["Dein Passwort eingeben, falls es gefragt wird.", "Warten, bis „Fertig“ da steht.", ABMELDEN], "Kein Terminal aufgegangen? Starte im Curz-Ordner selbst: glas/einrichten.sh", None, "Weiter zu Curz"),
+            Glas::GehtNicht => ("Liquid Glass geht hier nicht", "Liquid Glass und Blur brauchen einen Zusatz für KDE. Den gibt es bisher nur für das normale Fedora mit KDE Plasma.", &[], OHNE, None, "Ohne Glas starten"),
+            Glas::Ruht => ("Das Glas läuft gerade nicht", "Liquid Glass und Blur sind eingerichtet, aber KDE hat den Zusatz nicht geladen.", &["Gerade erst eingerichtet? Dann einmal vom PC ab- und wieder anmelden.", "Nach einem KDE-Update musst du es neu einrichten."], OHNE, Some("Neu einrichten"), "Ohne Glas starten"),
+            _ => ("Erst das Glas einrichten", "Liquid Glass und Blur brauchen einen Zusatz für KDE. Den richtest du einmal ein:", &["Unten auf „Jetzt einrichten“ klicken.", "Im Terminal dein Passwort eingeben. Es lädt, was fehlt, und dauert ein paar Minuten.", ABMELDEN], OHNE, Some("Jetzt einrichten"), "Ohne Glas starten"),
+        };
+        let (gross, normal) = (stil(32., 700., -0.025), stil(17., 450., 0.));
+        let b = (self.b - 32.).min(600.);
+        let innen = b - 72.;
+        let titel = self.umbruch(titel, gross, innen);
+        let satz = self.umbruch(satz, normal, innen);
+        let schritte: Vec<_> = schritte.iter().map(|s| self.umbruch(s, normal, innen - 48.)).collect();
+        let fuss = self.umbruch(fuss, KLEIN14, innen);
+        let knopf = |s: &str| self.breite(s, KNOPF) + 48.;
+        // Nebeneinander, wenn beide passen, sonst untereinander
+        let neben = los.is_none_or(|l| knopf(l) + knopf(ohne) + 12. <= innen);
+        let hoch = 36. + titel.len() as f32 * 40. + 12. + satz.len() as f32 * 25. + schritte.iter().map(|s| 14. + (s.len() as f32 * 25.).max(32.)).sum::<f32>() + 20. + fuss.len() as f32 * 21. + 24. + if neben { 48. } else { 106. } + 32.;
+        // In schmalen Fenstern lägen sonst die Fensterknöpfe darauf.
+        let frei = if self.b < 1000. { 52. } else { 0. };
+        let my = (self.h + frei) / 2.;
+        let q = R::um(self.b / 2., my, b, hoch);
+        let (tinte, leise) = (self.ton.tinte, self.ton.leise);
+        m.flaeche(FEST.matt(da), r(0., 0., self.b, self.h), 0., self.ton.w(0, 0.45, 0, 0.75));
+        // In sehr niedrigen Fenstern wird alles kleiner, statt herauszuragen.
+        let t = FEST.um(self.b / 2., my, (0.92 + 0.08 * da) * ((self.h - 24. - frei) / hoch).min(1.)).matt(da);
+        m.schatten(t, r(q.x, q.y + 16., q.b, q.h), 34., 56., [0., 0., 0., 0.3]);
+        m.flaeche(t, q, 34., self.ton.w(0xffffff, 1., 0x1c1c1f, 1.));
+        m.ring(t, q, 34., 1., self.ton.w(0, 0.06, 0xffffff, 0.1));
+        if offen { m.ziel(FEST, r(0., 0., self.b, self.h), Ziel::HinweisGrund, true); }
+        let (x, mut y) = (q.x + 36., q.y + 36.);
+        for z in &titel { self.text(m, t, z, gross, x, y, 40., 0., tinte); y += 40.; }
+        y += 12.;
+        for z in &satz { self.text(m, t, z, normal, x, y, 25., 0., leise); y += 25.; }
+        for (i, s) in schritte.iter().enumerate() {
+            y += 14.;
+            m.flaeche(t, r(x, y, 32., 32.), 16., tinte);
+            self.text(m, t, &(i + 1).to_string(), KNOPF, x + 16., y + 4.75, 22.5, 0.5, self.ton.grund);
+            let oben = if s.len() == 1 { 3.5 } else { 0. };
+            for (j, z) in s.iter().enumerate() { self.text(m, t, z, normal, x + 48., y + oben + j as f32 * 25., 25., 0., tinte); }
+            y += (s.len() as f32 * 25.).max(32.);
+        }
+        y += 20.;
+        for z in &fuss { self.text(m, t, z, KLEIN14, x, y, 21., 0., leise); y += 21.; }
+        y += 24.;
+        let rechts = q.x + q.b - 36.;
+        let mut knoepfe = vec![];
+        if let Some(l) = los { let b = if neben { knopf(l) } else { innen }; knoepfe.push((l, Ziel::HinweisLos, r(rechts - b, y, b, 48.), true)); }
+        let b = if neben { knopf(ohne) } else { innen };
+        knoepfe.push((ohne, Ziel::HinweisOhne, if los.is_some() { r(x, if neben { y } else { y + 58. }, b, 48.) } else { r(rechts - b, y, b, 48.) }, los.is_none()));
+        for (s, z, p, voll) in knoepfe {
+            let drauf = self.unter == Some(z.clone());
+            m.flaeche(t, p, 24., if voll { mit(tinte, if drauf { 0.85 } else { 1. }) } else { mit(tinte, if drauf { 0.15 } else { 0.08 }) });
+            self.text(m, t, s, KNOPF, p.mitte().0, p.y + 12.75, 22.5, 0.5, if voll { self.ton.grund } else { tinte });
+            if offen { m.ziel(t, p, z, true); }
+        }
+    }
     fn test_malen(&mut self, m: &mut Maler) {
         let Some(te) = &self.test else { return };
         let (da, von, offen) = (self.w(&te.da), te.von, te.offen);

@@ -6,7 +6,13 @@ daten=$HOME/.local/share
 ziel=$daten/curz
 start=$daten/applications/zeiger.desktop # heißt wie die App-ID, sonst fehlt das Symbol in der Leiste
 if [ "${1:-}" = --entfernen ]; then
-    rm -rf "$ziel" "$start"
+    zusatz=$HOME/.local/lib64/qt6/plugins/kwin/effects/plugins
+    for z in "$zusatz"/zeigerglas*.so; do
+        [ -e "$z" ] || continue
+        busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s "$(basename "$z" .so)" >/dev/null 2>&1 || true
+        rm "$z"
+    done
+    rm -rf "$ziel" "$start" "$HOME/.config/plasma-workspace/env/curz.sh" "$HOME/.config/zeiger-ohne-glas"
     echo "Curz ist weg. Deine Cursor in ~/.icons sind noch da."
     exit
 fi
@@ -16,7 +22,7 @@ for p in fc-match kwriteconfig6 plasma-apply-cursortheme kdialog gio dbus-send; 
 done
 mkdir -p "$ziel" "$daten/applications" "$daten/fonts"
 # Erst das alte Programm weg: eine laufende Datei lässt sich nicht überschreiben
-rm -rf "$ziel/zeiger" "$ziel/modelle" "$ziel/LICENSE"
+rm -rf "$ziel/zeiger" "$ziel/modelle" "$ziel/glas" "$ziel/LICENSE"
 cp -r "$hier"/{zeiger,modelle,glas,icon.svg,installieren.sh,README.md,LIZENZEN-DRITTER.txt} "$ziel/"
 schrift='Inter-VariableFont_opsz,wght.ttf'
 [ -e "$daten/fonts/$schrift" ] || cp "$hier/schrift/$schrift" "$daten/fonts/"

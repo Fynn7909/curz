@@ -27,7 +27,19 @@ Wieder entfernen: `~/.local/share/curz/installieren.sh --entfernen`
 
 Die Oberfläche gibt es bisher nur auf Deutsch.
 
-**Liquid Glass und Blur:** Ohne Zusatz ist der Cursor nur durchscheinend. Für die echte Brechung baut `~/.local/share/curz/glas/bauen.sh` einen KWin-Zusatz passend zu deinem System. Das geht bisher nur auf Fedora und muss nach jedem KWin-Update wiederholt werden.
+### Liquid Glass und Blur einrichten
+
+Dafür braucht es einmal einen Zusatz für KWin. Curz sagt das beim ersten Start und richtet ihn auf Knopfdruck ein:
+
+1. „Jetzt einrichten“ klicken. Ein Terminal geht auf.
+2. Passwort eingeben, falls es gefragt wird. Es lädt, was fehlt, und baut den Zusatz passend zu deinem System.
+3. Einmal ab- und wieder anmelden.
+
+Von Hand geht es mit `~/.local/share/curz/glas/einrichten.sh`. Nach einem KWin-Update muss der Zusatz neu gebaut werden, Curz meldet sich dann von selbst.
+
+Das geht bisher nur auf dem normalen Fedora mit KDE Plasma. Überall sonst läuft Curz ohne Zusatz: Glas ist dann nur durchscheinend, und die Übergänge beginnen immer beim Pfeil.
+
+![Curz fragt beim ersten Start, ob es das Glas einrichten soll](bilder/glas.png)
 
 ## Schrift
 

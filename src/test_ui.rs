@@ -332,3 +332,32 @@ fn tempo() {
         miss("Laden zeigen", &mut p, &mut |p| p.lauf(0.5));
     }
 }
+
+#[test]
+fn glas_hinweis() {
+    use crate::kern::Glas;
+    for (name, b, h) in [("glas", 1280., 900.), ("glasschmal", 420., 480.)] {
+        let mut p = Probe::neu(name, b, h, name == "glas");
+        let f = |s: &str| format!("{name}-{s}");
+        for (art, los) in [(Glas::Fehlt, true), (Glas::Ruht, true), (Glas::GehtNicht, false)] {
+            p.ui.glas = art;
+            p.ui.hinweis_auf(); p.lauf(0.6); p.foto(&f(&format!("{art:?}")));
+            assert_eq!(p.ui.ort(&Ziel::HinweisLos).is_some(), los);
+            // Nichts dahinter ist erreichbar, auch nicht mit Tasten
+            p.ui.taste(Taste::Weg); p.ui.rad(300., false); p.lauf(0.4);
+            let q = p.ui.ort(&Ziel::HinweisOhne).unwrap();
+            assert!(q.x >= 0. && q.y >= 0. && q.x + q.b <= b && q.y + q.h <= h, "{name}: Knopf ragt heraus");
+            p.ui.befehle.clear();
+            p.klick(&Ziel::HinweisOhne); p.lauf(0.4);
+            assert_eq!(p.ui.befehle, [Befehl::OhneGlas]);
+            assert!(p.ui.ort(&Ziel::HinweisOhne).is_none());
+        }
+        p.ui.glas = Glas::Fehlt;
+        p.ui.hinweis_auf(); p.lauf(0.6); p.ui.befehle.clear();
+        p.klick(&Ziel::HinweisLos); p.lauf(0.3); p.foto(&f("laeuft"));
+        assert_eq!(p.ui.befehle, [Befehl::Einrichten]);
+        // Wer einrichtet, hat nicht verzichtet
+        p.klick(&Ziel::HinweisOhne); p.lauf(0.4);
+        assert_eq!(p.ui.befehle, [Befehl::Einrichten]);
+    }
+}

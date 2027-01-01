@@ -328,6 +328,9 @@ pub fn fuer_roblox(s: &Stufe) -> image::RgbaImage {
     aus.auflegen(&teil, ort(s.hx, x0), ort(s.hy, y0));
     aus.als_rgba()
 }
+/// Wie es um den Zusatz in glas/ steht, den Liquid Glass und Blur brauchen
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Glas { Laeuft, Fehlt, /** eingebaut, aber nicht geladen */ Ruht, /** hier lässt er sich nicht bauen */ GehtNicht }
 fn lauf_befehl(b: &mut Command) -> Erg<String> {
     let aus = b.env("LC_ALL", "C").stdin(std::process::Stdio::null()).output().map_err(|f| format!("{}: {f}", b.get_program().to_string_lossy()))?;
     if aus.status.success() { Ok(String::from_utf8_lossy(&aus.stdout).into_owned()) } else { Err(String::from_utf8_lossy(&aus.stderr).trim().to_string()) }
@@ -413,6 +416,18 @@ impl Orte {
     fn system_dunkel(&self) -> bool {
         ini(&self.config.join("kdeglobals"), "Colors:Window", "BackgroundNormal").is_some_and(|v| { let k: Vec<f32> = v.split(',').filter_map(|k| k.trim().parse().ok()).collect(); k.len() >= 3 && 0.3 * k[0] + 0.6 * k[1] + 0.1 * k[2] < 128. })
     }
+    pub fn glas(&self) -> Glas {
+        let an = lauf_befehl(Command::new("dbus-send").args(["--session", "--print-reply", "--reply-timeout=2000", "--dest=org.kde.KWin", "/Effects", "org.freedesktop.DBus.Properties.Get", "string:org.kde.kwin.Effects", "string:loadedEffects"]));
+        if an.is_ok_and(|a| a.contains("zeigerglas")) { return Glas::Laeuft; }
+        let system = fs::read_to_string("/etc/os-release").unwrap_or_default();
+        if !system.lines().any(|z| z == "ID=fedora") || Path::new("/run/ostree-booted").exists() { return Glas::GehtNicht; }
+        let da = self.config.parent().and_then(|h| fs::read_dir(h.join(".local/lib64/qt6/plugins/kwin/effects/plugins")).ok());
+        if da.is_some_and(|o| o.flatten().any(|d| d.file_name().to_string_lossy().starts_with("zeigerglas"))) { Glas::Ruht } else { Glas::Fehlt }
+    }
+    /// Ob jemand schon gesagt hat, dass es auch ohne Glas geht
+    pub fn ohne_glas(&self) -> bool { self.config.join("zeiger-ohne-glas").exists() }
+    pub fn ohne_glas_merken(&self) -> Erg<()> { fs::create_dir_all(&self.config).map_err(e)?; fs::write(self.config.join("zeiger-ohne-glas"), "").map_err(e) }
+    pub fn einrichter(&self) -> PathBuf { self.modelle.with_file_name("glas").join("einrichten.sh") }
     /// Ob die App dunkel ist: wie am Schalter gewählt, sonst wie der Desktop
     pub fn dunkel(&self) -> bool {
         match fs::read_to_string(self.config.join("zeiger-aussehen")).unwrap_or_default().trim() { "dunkel" => true, "hell" => false, _ => self.system_dunkel() }

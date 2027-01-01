@@ -1,7 +1,7 @@
 //! Die Oberfläche: Zustand, Anordnung, Bewegung und Bedienung. Kennt weder Fenster noch Bildschirm, liefert nur eine Liste von Dingen zum Malen.
 use crate::arbeit::{Anlass, Auftrag, Meldung, Streifen};
 use crate::bewegung::*;
-use crate::kern::{Design, FORMEN, GROESSEN, Lauf, REGLER, Regler, naechste_groesse};
+use crate::kern::{Glas, Design, FORMEN, GROESSEN, Lauf, REGLER, Regler, naechste_groesse};
 use crate::malen::*;
 use crate::schrift::{Schrift, Stil, stil};
 use crate::uebergang::Paar;
@@ -47,6 +47,8 @@ pub enum Ziel {
     Testen(String), TestAus, TestGrund, TestFeld(usize), TestZu, TestNehmen,
     /// Mischen: auf und zu, zweites Design, Regler
     TestMischen, TestMit(String), TestMix,
+    /// Hinweis auf das Glas: alles dahinter, einrichten, ohne weiter
+    HinweisGrund, HinweisLos, HinweisOhne,
     Dock, Groesse(usize), Zurueck, Schritt(usize), Abbrechen, Benutzen,
 }
 struct Treffer { r: R, z: Ziel, an: bool }
@@ -57,7 +59,7 @@ pub enum Form { Pfeil, Hand, Kante(u8) }
 #[derive(Clone, PartialEq)]
 pub enum Zeiger { System(Form), Eigen { b: BildRef, teil: (usize, usize), hx: i32, hy: i32 } }
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Befehl { Ziehen, Kante(u8), Klein, Gross, Zu, Dialog, Aussehen(bool) }
+pub enum Befehl { Ziehen, Kante(u8), Klein, Gross, Zu, Dialog, Aussehen(bool), Einrichten, OhneGlas }
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Taste { Tab, TabZurueck, Los, Weg, Links, Rechts, Hoch, Runter, Entfernen, SeiteHoch, SeiteRunter, Anfang, Ende }
 
@@ -164,6 +166,8 @@ impl Fluessig {
         if self.zeigt.as_ref().is_none_or(|z| z.0.bild != jetzt.bild) { let b = Arc::new(vec![jetzt.bild.clone()]); self.zeigt = Some((jetzt, b)); }
     }
 }
+/// Sagt vor dem ersten Start, was das Glas braucht. laeuft: das Terminal ist schon auf.
+struct Hinweis { offen: bool, laeuft: bool, da: Ueb }
 const TESTTEXT: &str = "Markier mich mal.";
 struct Menue { id: String, offen: bool, da: Ueb, gross: Ueb, x: f32, y: f32, zeile: Ueb, zeile_da: Ueb, von: (f32, f32) }
 
@@ -183,7 +187,7 @@ pub struct Ui {
     zug: [[Feder; 2]; 3], kachel: Platz, haelt: bool, naehe: f32, zieht: Option<(f32, f32)>, anhaenger: Vec<Anhaenger>, hero_platz: Platz, pack_platz: Platz,
     neu_status: String, knopf: Ueb, balken: Ueb, neu_druck: Ueb, einzug: Option<Einzug>, warteschlange: Vec<Vec<PathBuf>>,
     fenster_x: Ueb, fenster_da: Ueb, fenster_s: Ueb, fenster_f: [Ueb; 3], knopf_druck: HashMap<u8, Ueb>,
-    klappe: Klappe, stoffe: Stoffe, menue: Option<Menue>, test: Option<Test>,
+    klappe: Klappe, stoffe: Stoffe, menue: Option<Menue>, test: Option<Test>, pub glas: Glas, hinweis: Option<Hinweis>,
     pille: [(Ueb, Ueb); 2], pille_s: Ueb, griff: Option<Griff>, welle: [Vec<(Feder, Feder)>; 2], dock_licht: Ueb, dock_da: Ueb, dock_maus: (f32, f32), pfeil_dreh: Ueb, bau_an: Ueb,
     schritt_f: [[Ueb; 5]; 2],
     probe: Option<(Ziel, f64)>, spaeter: Vec<(f64, Spaeter)>,
@@ -228,7 +232,7 @@ impl Ui {
             zug: [0., 0., 1.].map(|w| [Feder::neu(w, 1100., 1.); 2]), kachel: Platz::neu(), haelt: false, naehe: 0., zieht: None, anhaenger: vec![], hero_platz: Platz::neu(), pack_platz: Platz::neu(),
             neu_status: "Oder zieh ein Bild oder Cursor-Paket hierher.".into(), knopf: Ueb::neu(0.), balken: Ueb::neu(0.), neu_druck: Ueb::neu(1.), einzug: None, warteschlange: vec![],
             fenster_x: Ueb::neu(0.), fenster_da: Ueb::neu(0.), fenster_s: Ueb::neu(0.5), fenster_f: [Ueb::neu(0.); 3], knopf_druck: HashMap::new(),
-            klappe: Klappe { offen: false, oben: Ueb::neu(0.), rechts: Ueb::neu(0.), mass: Ueb::neu(0.), schild: Ueb::neu(1.), inhalt: Ueb::neu(0.) }, menue: None, test: None,
+            klappe: Klappe { offen: false, oben: Ueb::neu(0.), rechts: Ueb::neu(0.), mass: Ueb::neu(0.), schild: Ueb::neu(1.), inhalt: Ueb::neu(0.) }, menue: None, test: None, glas: Glas::Laeuft, hinweis: None,
             stoffe: Stoffe { auto: false, schalter: Ueb::neu(0.), regler: REGLER, offen: None, welche: 0, weite: Ueb::neu(0.), innen: Ueb::neu(0.), zuletzt: 0, zieht: None, da: [Ueb::neu(0.); 2], wahl: [Ueb::neu(0.); 2], druck: [Ueb::neu(1.); 2], knopf: [Ueb::neu(0.); 2], knauf: [Ueb::neu(1.); 4] },
             pille: [(Ueb::neu(0.), Ueb::neu(0.)); 2], pille_s: Ueb::neu(0.), griff: None, welle: [vec![], vec![]], dock_licht: Ueb::neu(0.), dock_da: Ueb::neu(0.), dock_maus: (0., 0.), pfeil_dreh: Ueb::neu(0.), bau_an: Ueb::neu(0.3),
             schritt_f: [[Ueb::neu(0.); 5]; 2], probe: None, spaeter: vec![],
@@ -703,6 +707,19 @@ impl Ui {
         if let Some(t) = &mut self.test { t.offen = false; t.da.zu(nun, 0., ms, AUS); }
         self.wach.set(true);
     }
+    pub fn hinweis_auf(&mut self) {
+        let mut da = Ueb::neu(0.);
+        da.zu(self.nun, 1., self.ms(300.), SCHUB);
+        self.hinweis = Some(Hinweis { offen: true, laeuft: false, da });
+        self.fokus = None;
+        self.wach.set(true);
+    }
+    fn hinweis_zu(&mut self) {
+        let (nun, ms) = (self.nun, self.ms(180.));
+        if let Some(h) = &mut self.hinweis { h.offen = false; h.da.zu(nun, 0., ms, AUS); }
+        self.fokus = None;
+    }
+    fn hinweis_offen(&self) -> bool { self.hinweis.as_ref().is_some_and(|h| h.offen) }
     fn test_offen(&self) -> bool { self.test.as_ref().is_some_and(|t| t.offen) }
     /// Ein Cursor eines Designs als einzelnes Bild. px 0: das große Vorschaubild. roh: noch ungefärbt, sonst in der gewählten Farbe.
     fn einzeln(&mut self, id: &str, form: usize, px: u32, roh: bool, nr: Option<usize>) -> Option<Stufe> {
@@ -837,7 +854,13 @@ impl Ui {
             Ziel::Farbknopf => self.klappe_auf(),
             Ziel::Tupfer(pack, i) => self.farbe_gewaehlt(pack, mit_rand(FARBEN[i].1).aus(self.stoff_von(pack)), true, true),
             Ziel::Auto => { self.stoffe.auto = !self.stoffe.auto; let _ = self.auftrag.send(Auftrag::Regler(self.stoffe.regler, self.stoffe.auto)); }
-            Ziel::Stoff(i) => self.stoff_waehlen(i, self.farbe.stoff != STOFFE[i].0),
+            Ziel::Stoff(i) => {
+                let an = self.farbe.stoff != STOFFE[i].0;
+                self.stoff_waehlen(i, an);
+                if an && self.glas != Glas::Laeuft { self.klappe_zu(); self.hinweis_auf(); }
+            }
+            Ziel::HinweisLos => { if let Some(h) = &mut self.hinweis { h.laeuft = true; } self.fokus = None; self.befehle.push(Befehl::Einrichten); }
+            Ziel::HinweisOhne => { if !self.hinweis.as_ref().is_some_and(|h| h.laeuft) { self.befehle.push(Befehl::OhneGlas); } self.hinweis_zu(); }
             Ziel::StoffKnopf(i) => { if self.farbe.stoff != STOFFE[i].0 { self.stoff_waehlen(i, true); } self.stoff_auf(i); }
             Ziel::StoffZu => self.stoff_zu(),
             Ziel::Neu => if self.einzug.is_none() { self.befehle.push(Befehl::Dialog) },
@@ -1006,6 +1029,7 @@ impl Ui {
     }
     /// fein: vom Touchpad, folgt direkt. Sonst gleitet die Seite zur neuen Stelle.
     pub fn rad(&mut self, dy: f32, fein: bool) {
+        if self.hinweis_offen() { return; }
         if self.test_offen() {
             let (spalten, sichtbar, ..) = self.mix_mass();
             let max = self.mix_wahl().len().div_ceil(spalten) - sichtbar.min(self.mix_wahl().len().div_ceil(spalten));
@@ -1022,6 +1046,8 @@ impl Ui {
         self.wach.set(true);
         let seite = self.h * 0.85;
         match t {
+            // Erst entscheiden, dann weiter
+            Taste::Weg if self.hinweis_offen() => {}
             Taste::Weg => {
                 if self.menue.as_ref().is_some_and(|m| m.offen) { self.klappe_zu_menue() }
                 else if let Some(i) = self.stoffe.offen { self.stoff_zu(); self.fokus = Some(Ziel::StoffKnopf(i)); }
@@ -1033,6 +1059,9 @@ impl Ui {
                 let menue = self.menue.as_ref().is_some_and(|m| m.offen);
                 let (klappe, bau) = (self.klappe.offen, self.bau.is_some());
                 let alle: Vec<(Ziel, R)> = self.treffer.iter().filter(|t| t.an && match &t.z {
+                    Ziel::HinweisLos | Ziel::HinweisOhne => true,
+                    _ if self.hinweis_offen() => false,
+                    Ziel::HinweisGrund => false,
                     Ziel::MenueTat(_) => true,
                     _ if menue => false,
                     Ziel::Auto | Ziel::Tupfer(false, _) | Ziel::Regler(false, _) | Ziel::Stoff(_) | Ziel::StoffKnopf(_) | Ziel::StoffZu | Ziel::StoffRegler(..) => klappe,
@@ -1140,7 +1169,7 @@ impl Ui {
             match ich.streifen(&id, form, px) { Some((b, l)) => Zeiger::Eigen { b, teil: (if l.dauernd { 0 } else { l.anzahl - 1 }, l.anzahl), hx: l.x, hy: l.y }, None => Zeiger::System(sys) }
         };
         if let (Some((x, y)), None) = (self.maus, &self.druck) { if let Some(k) = self.kante(x, y) { return Zeiger::System(Form::Kante(k)); } }
-        if self.test_offen() { if let Some(z) = self.test_zeiger() { return z; } }
+        if self.test_offen() && !self.hinweis_offen() { if let Some(z) = self.test_zeiger() { return z; } }
         let (id, form) = match &self.unter {
             Some(Ziel::Karte(k)) => (self.id_von(k), 0),
             Some(Ziel::Mini(k, f)) => (self.id_von(k), *f),
