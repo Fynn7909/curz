@@ -1,17 +1,52 @@
 # Curz
 
-App für KDE Plasma (Wayland), die den Mauszeiger umstellt. Komplett in Rust, ohne Browser: Das Programm malt seine Oberfläche selbst und braucht etwa 25 bis 35 MB RAM.
+Curz stellt den Mauszeiger auf KDE Plasma um: Design aussuchen, ausprobieren, anklicken, fertig. Jeder Wechsel zwischen Pfeil, Hand und Textzeiger fließt weich ineinander.
+
+![Startseite von Curz](bilder/start.png)
+
+- 20 Formen, jede in deiner Farbe
+- Zwei Designs zu einem neuen mischen
+- Eigenes Pack aus Pfeil, Hand, Textzeiger und Ladeanimation
+- Eigene Bilder und Linux-Cursor-Pakete reinziehen
+- Liquid Glass und Blur für jeden Cursor (mit Zusatz, siehe unten)
+- Hell und dunkel
+
+| Designs mischen | Eigenes Pack | Helle Ansicht |
+|---|---|---|
+| ![Zwei Designs am Regler mischen](bilder/mischen.png) | ![Farbe für ein eigenes Pack wählen](bilder/pack.png) | ![Startseite in Hell](bilder/hell.png) |
+
+## Installieren
+
+Du brauchst KDE Plasma 6 mit Wayland und einen PC mit 64-Bit-Prozessor ab etwa 2015.
+
+1. Unter [Releases](https://github.com/Fynn7909/curz/releases/latest) die Datei `curz-…-x86_64.tar.gz` herunterladen und entpacken.
+2. Im entpackten Ordner ein Terminal öffnen und `./installieren.sh` starten. Administratorrechte braucht es nicht.
+3. „Curz“ im Startmenü öffnen.
+
+Wieder entfernen: `~/.local/share/curz/installieren.sh --entfernen`
+
+Die Oberfläche gibt es bisher nur auf Deutsch.
+
+**Liquid Glass und Blur:** Ohne Zusatz ist der Cursor nur durchscheinend. Für die echte Brechung baut `~/.local/share/curz/glas/bauen.sh` einen KWin-Zusatz passend zu deinem System. Das geht bisher nur auf Fedora und muss nach jedem KWin-Update wiederholt werden.
+
+## Lizenz
+
+[GPL-3.0-or-later](LICENSE). Im Download liegt außerdem die Schrift Inter unter der [SIL Open Font License](paket/Inter-OFL.txt).
+
+## Für Entwickler
+
+Curz ist komplett in Rust geschrieben, ohne Browser: Das Programm malt seine Oberfläche selbst und braucht etwa 25 bis 35 MB RAM.
 
 Die App hieß früher Zeiger. Ordner, Programmdatei, App-ID, Einstellungen und die Namen in `~/.icons` heißen weiter `zeiger`, weil der aktive Cursor, der Zusatz in `glas/` und die Fensterregel daran hängen.
 
 - Start: „Curz“ im Startmenü oder `./zeiger`. `modelle/` muss daneben (oder in einem Ordner darüber) liegen.
 - Nach Änderungen: `cargo build --release && cp target/release/zeiger .`
+- Download bauen: `paket/bauen.sh` (braucht podman), das Ergebnis liegt in `~/.cache/curz-bau`.
 - Test: `cargo test`. Mit `ZEIGER_BILDER=ordner` legt er Bilder aller Ansichten ab.
 - Wie schnell sie malt: `cargo test tempo -- --ignored --nocapture`. Ziel sind unter 6 ms je Bild, für 165 Hz. In der laufenden App schreibt `ZEIGER_TEMPO=1 ./zeiger` die Zeiten ins Terminal.
 - Braucht: die Schrift Inter in `~/.local/share/fonts`, `kdialog` für „Cursor hinzufügen“, `gio` für den Papierkorb.
 
 Aufbau in `src/`: `fenster.rs` spricht mit dem Desktop, `ui.rs` hält Zustand und Bedienung, `szene.rs` ordnet alles an, `malen.rs` und `schrift.rs` zeichnen, `arbeit.rs` erledigt Langsames im Hintergrund, `kern.rs` verwaltet die Designs, `uebergang.rs` rechnet die Übergänge, `xcursor.rs` liest und färbt Cursor-Dateien.
-Die alte Fassung (Python mit Browser) liegt in `workspace/_archiv/zeiger-python-alt`.
 
 Eigene Cursor: in der App reinziehen oder anklicken. Geht mit Bildern (PNG, WebP, CUR ...) und Linux-Cursor-Paketen (tar, zip).
 Sie landen in `~/.icons` und tragen dort die Datei `.zeiger`. Nur solche Designs und die Modelle zeigt die Galerie. Vorschaubilder liegen in `~/.cache/zeiger`.
