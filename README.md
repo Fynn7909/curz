@@ -29,9 +29,9 @@ Die Oberfläche gibt es bisher nur auf Deutsch.
 
 **Liquid Glass und Blur:** Ohne Zusatz ist der Cursor nur durchscheinend. Für die echte Brechung baut `~/.local/share/curz/glas/bauen.sh` einen KWin-Zusatz passend zu deinem System. Das geht bisher nur auf Fedora und muss nach jedem KWin-Update wiederholt werden.
 
-## Lizenz
+## Schrift
 
-[GPL-3.0-or-later](LICENSE). Im Download liegt außerdem die Schrift Inter unter der [SIL Open Font License](paket/Inter-OFL.txt).
+Im Download liegt die Schrift Inter unter der [SIL Open Font License](paket/Inter-OFL.txt).
 
 ## Für Entwickler
 

@@ -11,7 +11,7 @@ mkdir -p "$bau/bau"
 podman run --rm --memory 3g -v "$PWD":/quelle:ro,z -v "$bau/bau":/bau:Z -w /quelle -e CARGO_TARGET_DIR=/bau/target \
     docker.io/library/rust:1-slim-bookworm cargo build --release --locked -j4
 rm -rf "${bau:?}/$name"; mkdir -p "$bau/$name/schrift"
-cp -r "$bau/bau/target/release/zeiger" modelle glas icon.svg README.md LICENSE paket/installieren.sh "$bau/$name/"
+cp -r "$bau/bau/target/release/zeiger" modelle glas icon.svg README.md paket/installieren.sh "$bau/$name/"
 cp "$schrift" paket/Inter-OFL.txt "$bau/$name/schrift/"
 cargo metadata --format-version 1 --locked --filter-platform x86_64-unknown-linux-gnu | python3 -c '
 import json, sys, pathlib

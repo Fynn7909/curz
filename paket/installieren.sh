@@ -16,8 +16,8 @@ for p in fc-match kwriteconfig6 plasma-apply-cursortheme kdialog gio dbus-send; 
 done
 mkdir -p "$ziel" "$daten/applications" "$daten/fonts"
 # Erst das alte Programm weg: eine laufende Datei lässt sich nicht überschreiben
-rm -rf "$ziel/zeiger" "$ziel/modelle"
-cp -r "$hier"/{zeiger,modelle,glas,icon.svg,installieren.sh,README.md,LICENSE,LIZENZEN-DRITTER.txt} "$ziel/"
+rm -rf "$ziel/zeiger" "$ziel/modelle" "$ziel/LICENSE"
+cp -r "$hier"/{zeiger,modelle,glas,icon.svg,installieren.sh,README.md,LIZENZEN-DRITTER.txt} "$ziel/"
 schrift='Inter-VariableFont_opsz,wght.ttf'
 [ -e "$daten/fonts/$schrift" ] || cp "$hier/schrift/$schrift" "$daten/fonts/"
 cat > "$start" <<ENDE
