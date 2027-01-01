@@ -1,0 +1,101 @@
+{
+ "zeiger-classic": {
+  "pfeil": "Classic",
+  "hand": "Classic",
+  "text": "Classic",
+  "warten": "Classic"
+ },
+ "zeiger-fenster": {
+  "pfeil": "Fenster",
+  "hand": "Fenster",
+  "text": "Fenster",
+  "warten": "Fenster"
+ },
+ "zeiger-soft": {
+  "pfeil": "Soft",
+  "hand": "Soft",
+  "warten": "Soft"
+ },
+ "zeiger-flow": {
+  "pfeil": "Flow",
+  "hand": "Flow",
+  "warten": "Flow"
+ },
+ "zeiger-bubble": {
+  "pfeil": "Bubble",
+  "hand": "Bubble",
+  "text": "Bubble",
+  "warten": "Bubble"
+ },
+ "zeiger-slim": {
+  "pfeil": "Slim",
+  "hand": "Slim",
+  "text": "Slim",
+  "warten": "Slim"
+ },
+ "zeiger-kite": {
+  "pfeil": "Kite",
+  "hand": "Kite",
+  "warten": "Kite"
+ },
+ "zeiger-delta": {
+  "pfeil": "Delta",
+  "hand": "Delta",
+  "text": "Delta",
+  "warten": "Delta"
+ },
+ "zeiger-sichel": {
+  "pfeil": "Sichel",
+  "text": "Sichel",
+  "warten": "Sichel"
+ },
+ "zeiger-split": {
+  "pfeil": "Split",
+  "warten": "Split"
+ },
+ "zeiger-tropfen": {
+  "pfeil": "Tropfen"
+ },
+ "zeiger-flieger": {
+  "pfeil": "Flieger"
+ },
+ "zeiger-lang": {
+  "pfeil": "Lang",
+  "warten": "Lang"
+ },
+ "zeiger-breit": {
+  "pfeil": "Breit",
+  "text": "Breit"
+ },
+ "zeiger-keil": {
+  "pfeil": "Keil"
+ },
+ "zeiger-bold": {
+  "pfeil": "Bold",
+  "warten": "Bold"
+ },
+ "zeiger-doppel": {
+  "pfeil": "Doppel",
+  "hand": "Doppel",
+  "text": "Doppel",
+  "warten": "Doppel"
+ },
+ "zeiger-kontur": {
+  "pfeil": "Kontur",
+  "hand": "Kontur",
+  "text": "Kontur",
+  "warten": "Kontur"
+ },
+ "zeiger-glas": {
+  "pfeil": "Glas",
+  "hand": "Glas",
+  "text": "Glas",
+  "warten": "Glas"
+ },
+ "zeiger-retro": {
+  "pfeil": "Retro",
+  "hand": "Retro",
+  "text": "Retro",
+  "warten": "Retro"
+ }
+}

@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Category": "Accessibility",
+        "Description": "Zeichnet den Cursor aus Curz als Glas, das den Hintergrund bricht",
+        "EnabledByDefault": true,
+        "License": "GPL",
+        "Name": "Curz Liquid Glass"
+    }
+}
